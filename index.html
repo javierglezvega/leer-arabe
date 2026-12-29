@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Leer árabe</title>
+<meta name="description" content="App para aprender a leer árabe desde cero en español, pensada para el móvil. Se marcan sílabas con casillas, se estudian con flashcards que se giran y suenan en árabe, y al reunir suficientes sílabas se desbloquean palabras. Incluye teoría de lectura, ruta por pasos y sesiones con temporizador. Aspecto blanco y minimalista, con las vocales en rojo.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="iconos/icono-192.png">
+<link rel="apple-touch-icon" href="iconos/apple-180.png">
+<meta name="apple-mobile-web-app-title" content="Leer árabe">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131416" media="(prefers-color-scheme: dark)">
+<style>
+@font-face{font-family:"Readex Pro";src:url(fuentes/readex-latin.woff2) format("woff2");font-weight:160 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:"Readex Pro";src:url(fuentes/readex-latin-ext.woff2) format("woff2");font-weight:160 700;font-display:swap;unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F}
+@font-face{font-family:"Noto Naskh Arabic";src:url(fuentes/naskh.woff2) format("woff2");font-weight:400 700;font-display:swap}
+/* Tinta negra para las consonantes y rojo para las vocales, como en los manuscritos árabes antiguos. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#131416);--ink:light-dark(#15171a,#f2f2ef);--soft:light-dark(#62666d,#a3a7ad);--line:light-dark(#e4e5e7,#2c2f33);--fill:light-dark(#f4f4f4,#1e2023);--mark:light-dark(#d92b1f,#ff6a5c);--mark-on:light-dark(#ff8478,#d02a1e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{height:100%;scroll-padding-top:112px;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:400 16px/1.55 "Readex Pro",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:500;line-height:1.15;text-wrap:balance}
+[hidden]{display:none!important}
+.wrap{max-width:660px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+.soft{color:var(--soft)}
+/* .ar: el texto completo va en rojo y, encima, el mismo texto sin vocales en tinta */
+.ar{font-family:"Noto Naskh Arabic","Geeza Pro",serif;direction:rtl;unicode-bidi:isolate;position:relative;display:inline-block;color:var(--mark);white-space:nowrap;line-height:1.7}
+.ar::after{content:attr(data-b);content:attr(data-b)/"";position:absolute;inset:0;color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 24px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:500}
+.btn.alt{background:var(--fill);color:var(--ink)}
+.btn:disabled{opacity:.35;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.top .wrap{display:flex;align-items:center;gap:20px;height:56px}
+.top a{color:var(--soft);text-decoration:none;height:56px;display:flex;align-items:center;border-bottom:2px solid transparent;margin-bottom:-1px}
+.top a[aria-current]{color:var(--ink);border-color:var(--mark);font-weight:500}
+.top h1{font-size:16px;font-weight:600;margin-right:auto}
+</style>
+<header class="top"><div class="wrap"><h1>Leer árabe</h1><button id="inst" hidden style="color:var(--mark);min-height:44px;font-weight:500">Instalar</button><a href="#teoria" id="t-teoria">Teoría</a><a href="#silabas" id="t-silabas">Sílabas</a></div></header>
+
+<main id="v-teoria">
+<style>
+#v-teoria{padding-bottom:64px}
+.hero{padding:36px 0 28px;text-align:center}
+.hero h2{font-size:clamp(30px,8vw,42px)}
+.hero>p{margin:12px auto 0;max-width:34em;text-align:left}
+.parts{display:flex;flex-direction:row-reverse;justify-content:center;align-items:stretch;gap:8px;margin-top:26px}
+.parts button{flex:1 1 0;max-width:130px;background:var(--fill);border-radius:16px;padding:8px 4px 12px;line-height:1.3}
+.parts .ar{font-size:50px;display:block;width:max-content;margin:auto}
+.parts small,.eq small{font-size:14px;color:var(--soft);display:block}
+.eq{display:block;margin:14px auto 0;line-height:1.35}
+.eq .ar{font-size:88px;line-height:1.55}
+.eq b{display:block;font-size:22px;font-weight:500}
+.jump{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-block:12px;margin-inline:-16px;padding-inline:16px}
+.jump a{flex:none;color:var(--ink);text-decoration:none;background:var(--fill);border-radius:22px;padding:10px 16px;font-size:15px}
+.sec{padding-top:44px}.sec h2{font-size:26px;margin-bottom:12px}.sec h3{font-size:18px;margin:26px 0 6px}
+.sec p+p{margin-top:12px}
+.step{border-top:1px solid var(--line);padding:18px 0;display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center}
+.step h3{margin:0}.step p{grid-column:1/-1;margin:0!important;color:var(--soft);font-size:15px}
+.step .ar{font-size:27px;letter-spacing:0;white-space:normal;grid-column:1/-1;justify-self:start;text-align:left}
+.step button{min-height:44px;padding:0 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:15px}
+.step.done button{background:var(--fill);color:var(--ink)}
+.rows{margin-top:16px}
+.row{width:100%;text-align:left;display:grid;grid-template-columns:72px 1fr auto;gap:14px;align-items:center;border-top:1px solid var(--line);padding:6px 0;min-height:64px}
+.row .ar{font-size:36px;justify-self:center;line-height:1.75}
+.row b{font-weight:500}.row span.d{display:block;color:var(--soft);font-size:15px;line-height:1.45}
+.row svg{color:var(--soft)}
+.forms{display:grid;grid-template-columns:1.5fr repeat(4,1fr);align-items:center;border-top:1px solid var(--line);width:100%;min-height:62px;text-align:center}
+.forms>:first-child{text-align:left;line-height:1.3}.forms small{display:block;color:var(--soft);font-size:14px}
+.forms .ar{font-size:32px;justify-self:center}
+.forms.hd{min-height:44px;border:0;font-size:14px;color:var(--soft)}
+.forms.nj .ar:nth-child(3),.forms.nj .ar:nth-child(4){opacity:.35}
+.row:active,.parts button:active,.forms:active{opacity:.6}
+</style>
+<div class="wrap">
+  <section class="hero" id="basico">
+    <h2>Una palabra árabe se lee juntando sílabas</h2>
+    <button class="eq" id="heroWord"></button>
+    <div class="parts" id="heroParts"></div>
+    <p>Empieza por la derecha: <b>ki</b>, luego <b>taa</b> y al final una <b>b</b>. Toca cada pieza para oírla. En negro están las consonantes; en rojo, las vocales, que son marcas encima o debajo de la letra.</p>
+  </section>
+  <nav class="jump" aria-label="Secciones de teoría"><a href="#reglas">Cinco reglas</a><a href="#ruta">Por dónde empezar</a><a href="#vocales">Vocales</a><a href="#letras">Letras</a><a href="#signos">Signos</a><a href="#sonidos">Sonidos</a><a href="#leer">Leer una palabra</a></nav>
+
+  <section class="sec" id="reglas"><h2>Cinco reglas para arrancar</h2>
+    <div class="rows" id="rules"></div></section>
+
+  <section class="sec" id="ruta"><h2>Por dónde empezar</h2>
+    <p>Ocho pasos, de lo más parecido al español a lo más distinto. Cada botón marca las sílabas de ese paso y las suma a las que ya tengas. Pasa al siguiente cuando reconozcas casi todas sin dudar.</p>
+    <div id="steps" style="margin-top:16px"></div></section>
+
+  <section class="sec" id="vocales"><h2>Las vocales</h2>
+    <p>Solo hay tres: <b>a</b>, <b>i</b>, <b>u</b>. Cada una puede ser corta o larga, y esa diferencia cambia el significado. Aquí están puestas sobre la letra <b>b</b>.</p>
+    <div class="rows" id="vowels"></div>
+    <p style="margin-top:16px">En esta app las vocales largas se escriben dobles: <b>aa</b>, <b>ii</b>, <b>uu</b>. Duran aproximadamente el doble. La <b>u</b> siempre suena, como en «luna».</p></section>
+
+  <section class="sec" id="letras"><h2>Las 28 letras y sus formas</h2>
+    <p>Las letras se enlazan como en la escritura a mano, así que cambian un poco según su lugar en la palabra. El cuerpo y los puntos se mantienen: fíjate en ellos.</p>
+    <p>Seis letras nunca se enlazan con la siguiente: <span class="ar" data-b="ا د ذ ر ز و" style="font-size:24px">ا د ذ ر ز و</span>. Después de ellas la palabra parece partirse, pero sigue siendo la misma. En la tabla, sus formas de inicio y de medio van en gris porque no cambian.</p>
+    <div style="margin-top:16px"><div class="forms hd"><span>Letra</span><span>Sola</span><span>Inicio</span><span>Medio</span><span>Final</span></div><div id="forms"></div></div></section>
+
+  <section class="sec" id="signos"><h2>Signos especiales</h2>
+    <div class="rows" id="signs"></div>
+    <h3>El artículo «al-»</h3>
+    <p>«El» y «la» se escriben <span class="ar" data-b="الـ" style="font-size:24px">الـ</span> pegado a la palabra: <b style="white-space:nowrap">al-bayt</b>, la casa. Ante catorce letras, las que se pronuncian con la punta de la lengua (t, d, r, s, sh, n…), la <b>l</b> no suena y se dobla la consonante siguiente: se escribe <b style="white-space:nowrap">al-shams</b>, el sol, pero se dice <b style="white-space:nowrap">ash-shams</b>.</p></section>
+
+  <section class="sec" id="sonidos"><h2>Sonidos que no tenemos</h2>
+    <p>La mayoría de las letras suenan casi como en español. Estas son las que requieren oído. Las <b>mayúsculas</b> (S, D, T, DH) indican consonantes enfáticas: se dicen con la lengua baja y la boca más hueca, y oscurecen la vocal vecina.</p>
+    <div class="rows" id="sounds"></div></section>
+
+  <section class="sec" id="leer"><h2>Leer una palabra, paso a paso</h2>
+    <p>Mira la primera letra por la derecha y busca su marca: ya tienes la primera sílaba. Si detrás viene <span class="ar" data-b="ا" style="font-size:22px">ا</span>, <span class="ar" data-b="ي" style="font-size:22px">ي</span> o <span class="ar" data-b="و" style="font-size:22px">و</span> sin marca y pega con la vocal, alárgala. Si la letra lleva un circulito, se une a la sílaba anterior.</p>
+    <div class="rows" id="examples"></div>
+    <h3>¿Y sin vocales?</h3>
+    <p>Los periódicos, los libros y los carteles casi nunca escriben las vocales cortas: quien lee las deduce porque conoce la palabra. Los textos para aprender y el Corán sí las llevan. Aquí aparecen siempre, que es como se aprende a leer.</p>
+    <p>Al final de palabra la app muestra la pronunciación con pausa, la que se oye al decir una palabra suelta. En árabe formal, dentro de una frase, puede añadirse una vocal final que cambia según la gramática.</p>
+    <p class="soft">El audio es una voz sintética. Sirve como referencia, pero en los sonidos de garganta y las enfáticas contrasta también con hablantes nativos.</p></section>
+</div>
+</main>
+
+<main id="v-silabas" hidden>
+<style>
+#v-silabas{padding:20px 0 130px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.head h2{font-size:24px}.head div{display:flex;gap:4px}
+.head button{min-height:44px;padding:0 10px;color:var(--soft);font-size:15px;text-decoration:underline;text-underline-offset:4px}
+.g{display:grid;grid-template-columns:44px repeat(7,1fr);gap:4px;align-items:stretch}
+.g.h{position:sticky;top:calc(57px + env(safe-area-inset-top));background:var(--bg);z-index:3;padding-block:8px;margin-top:8px}
+.g.h button{min-height:44px;border-radius:10px;background:var(--fill);font-weight:500;font-size:15px}
+.g.h button[aria-pressed=true],.g .let[aria-pressed=true]{color:var(--mark)}
+.g.h span{align-self:center;font-size:13px;color:var(--soft);line-height:1.2}
+.g.r{margin-bottom:4px}
+.let{line-height:1.15;text-align:left;font-size:13px;color:var(--soft)}
+.let b{display:block;font-size:17px;font-weight:500;color:var(--ink)}
+.cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;height:66px;padding:0 0 8px;border:1px solid var(--line);border-radius:10px;cursor:pointer;overflow:hidden;touch-action:manipulation}
+.cell .ar{font-size:23px;line-height:42px}
+.cell input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.cell i{width:14px;height:14px;border:1.5px solid light-dark(#a9adb3,#5d6269);border-radius:4px;display:block;flex:none}
+.cell:has(:checked){background:var(--ink);border-color:var(--ink);--mark:var(--mark-on)}
+.cell:has(:checked) .ar::after{color:var(--bg)}
+.cell:has(:checked) i{border-color:var(--bg);background:var(--bg) linear-gradient(var(--ink),var(--ink)) no-repeat;background:var(--bg);position:relative}
+.cell:has(:checked) i::after{content:"";position:absolute;left:3px;top:0;width:4px;height:7px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.cell:has(:focus-visible){outline:3px solid var(--mark);outline-offset:2px}
+.sg{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:10px}
+.sg .cell{height:92px}.sg .cell small{font-size:13px;line-height:1.15;text-align:center}
+.sg .cell:has(:checked) small{color:var(--bg)}
+.bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0 calc(12px + env(safe-area-inset-bottom));z-index:4}
+.bar .wrap{display:flex;align-items:center;gap:14px;justify-content:space-between}
+#count{text-align:left;line-height:1.35;min-height:44px}#count b{font-weight:500;display:block}#count span{font-size:14px;color:var(--soft);text-decoration:underline;text-underline-offset:3px}
+</style>
+<div class="wrap">
+  <div class="head"><h2>¿Qué estudias hoy?</h2><div><button id="all">Todas</button><button id="none">Ninguna</button></div></div>
+  <p class="soft" style="font-size:15px">Marca las sílabas que quieras. Toca una letra o una cabecera para marcar toda la fila o la columna.</p>
+  <div class="g h" id="cols"></div>
+  <div id="grid"></div>
+  <h3 style="margin-top:28px;font-size:18px">Signos especiales</h3>
+  <p class="soft" style="font-size:15px">Muchas palabras los necesitan.</p>
+  <div class="sg" id="sgrid"></div>
+</div>
+<div class="bar"><div class="wrap"><button id="count" aria-live="polite"></button><button class="btn" id="go">Estudiar</button></div></div>
+</main>
+
+<style>
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:100%;max-width:660px;margin:auto auto 0;border-radius:22px 22px 0 0;max-height:88dvh;overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:#0008}
+dialog .in{padding:22px 20px calc(20px + env(safe-area-inset-bottom))}
+dialog[open]{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:0}}
+.dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.dh h2{font-size:22px}
+.x{width:44px;height:44px;margin:-8px -10px -8px 0;display:grid;place-items:center}
+fieldset{border:0;margin:18px 0 0;padding:0}legend{padding:0 0 8px;color:var(--soft);font-size:15px}
+.opts{display:grid;gap:8px}.opts label{position:relative;display:block;cursor:pointer}
+.opts input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.opts span{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:52px;border:1px solid var(--line);border-radius:12px;text-align:center;line-height:1.3;padding:6px}
+.opts small{font-size:14px;color:var(--soft)}
+.opts :checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}.opts :checked+span small{color:inherit}
+.opts :disabled+span{border-style:dashed;color:var(--soft)}
+.opts :focus-visible+span{outline:3px solid var(--mark);outline-offset:2px}
+#lock{margin-top:12px;font-size:15px}
+.sug{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sug button{background:var(--fill);border-radius:12px;min-height:48px;padding:0 14px;font-size:15px;display:flex;align-items:center;gap:8px}.sug .ar{font-size:24px}
+.w{display:grid;grid-template-columns:1fr auto;width:100%;text-align:left;align-items:center;border-top:1px solid var(--line);min-height:62px;gap:12px}
+.w .ar{font-size:30px}.w b{font-weight:500;display:block;line-height:1.3}
+</style>
+<dialog id="setup" aria-labelledby="su-t"><div class="in">
+  <div class="dh"><h2 id="su-t">Tu sesión</h2><button class="x" data-close aria-label="Cerrar"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg></button></div>
+  <fieldset><legend>Practicar con</legend><div class="opts" style="grid-template-columns:1fr 1fr">
+    <label><input type="radio" name="mode" id="m-s" value="s"><span>Sílabas<small id="n-s"></small></span></label>
+    <label><input type="radio" name="mode" id="m-w" value="w"><span>Palabras<small id="n-w"></small></span></label></div>
+    <div id="lock"></div></fieldset>
+  <fieldset><legend>Tiempo en minutos</legend><div class="opts" id="times" style="grid-template-columns:repeat(4,1fr)"></div></fieldset>
+  <button class="btn" id="start" style="width:100%;margin-top:22px">Empezar</button>
+</div></dialog>
+<dialog id="words" aria-labelledby="wo-t"><div class="in">
+  <div class="dh"><h2 id="wo-t"></h2><button class="x" data-close aria-label="Cerrar"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg></button></div>
+  <div id="w-sug"></div><div id="w-list" style="margin-top:18px"></div>
+</div></dialog>
+
+<section id="play" hidden aria-label="Sesión de estudio">
+<style>
+#play{position:fixed;inset:0;z-index:10;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#play .wrap{width:100%}
+.pt{display:flex;align-items:center;justify-content:space-between;height:60px}
+.pt button{width:44px;height:44px;display:grid;place-items:center}
+#clock{font-size:18px;font-weight:500;font-variant-numeric:tabular-nums}
+#tl{height:3px;background:var(--line)}#tl i{display:block;height:100%;background:var(--mark);width:0}
+.stage{flex:1;display:flex;min-height:0;padding-block:18px;perspective:1400px}
+#card{flex:1;position:relative;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.3,.7,.2,1);text-align:center;width:100%;max-height:560px;margin:auto 0;height:100%}
+#card.now{transition:none}#card.f{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:26px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;border:1px solid var(--line);background:var(--bg);overflow:hidden}
+.bk{transform:rotateY(180deg);background:var(--ink);border-color:var(--ink);color:var(--bg);--mark:var(--mark-on)}
+.bk .ar::after{color:var(--bg)}
+.fr .ar{line-height:1.8}
+.bk .ar{font-size:44px}
+.tr{font-size:clamp(38px,12vw,60px);font-weight:500;line-height:1.15;overflow-wrap:anywhere}
+.gl{font-size:21px;margin-top:8px}.br{display:flex;flex-direction:row-reverse;flex-wrap:wrap;justify-content:center;gap:0 14px;margin-top:14px}.br .ar{font-size:27px}
+.tip{font-size:15px;margin-top:16px;max-width:30em;opacity:.85}
+.pa{padding-bottom:18px;display:grid;gap:10px}
+.pa .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pa .btn{min-height:58px;padding:0 10px}
+#hint{text-align:center;font-size:14px;color:var(--soft)}
+.end{flex:1;overflow:auto;display:flex}.end .wrap{margin-block:auto;padding-block:28px}
+.end h2{font-size:34px}.nums{display:grid;grid-template-columns:repeat(3,1fr);margin:26px 0;border-block:1px solid var(--line);padding-block:16px}
+.nums b{display:block;font-size:30px;font-weight:500;line-height:1.2}.nums span{font-size:14px;color:var(--soft)}
+.miss{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 26px}.miss button{background:var(--fill);border-radius:12px;padding:0 14px;min-height:52px}.miss .ar{font-size:27px}
+.end .btn{width:100%;margin-top:10px}
+</style>
+  <div id="live" style="display:contents">
+    <div class="wrap pt"><button id="quit" aria-label="Terminar sesión"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg></button><span id="clock" role="timer"></span><button id="mute" aria-pressed="false" aria-label="Silenciar audio automático"></button></div>
+    <div id="tl"><i></i></div>
+    <div class="wrap stage"><button id="card" aria-label="Tarjeta. Toca para girar"><span class="face fr" id="front"></span><span class="face bk" id="back" aria-hidden="true"></span></button></div>
+    <div class="wrap pa">
+      <div id="hint"></div>
+      <div id="a0"><button class="btn" id="flip" style="width:100%">Girar</button></div>
+      <div id="a1" hidden style="display:grid;gap:10px"><div class="two"><button class="btn alt" id="rep">Repetir audio</button><button class="btn alt" id="slow">Más lento</button></div>
+      <div class="two"><button class="btn alt" id="no">Otra vez</button><button class="btn" id="yes">La sabía</button></div></div>
+    </div>
+  </div>
+  <div class="end" id="end" hidden><div class="wrap" id="endin" tabindex="-1" style="outline:0"></div></div>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const store={get(k,d){try{const v=JSON.parse(localStorage.getItem('leerarabe.'+k));return v??d}catch{return d}},set(k,v){try{localStorage.setItem('leerarabe.'+k,JSON.stringify(v))}catch{}}};
+const MARKS=/[\u064b-\u0652\u0670]/g;
+const ar=(t,style='')=>`<span class="ar" lang="ar" data-b="${t.replace(MARKS,'')}"${style?` style="${style}"`:''}>${t}</span>`;
+const SPK='<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8v4h3l4 3V5L6 8zM13 7.5a3.5 3.5 0 010 5M15.2 5a7 7 0 010 10"/></svg>';
+const MUT='<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8v4h3l4 3V5L6 8zM13.5 8l4 4M17.5 8l-4 4"/></svg>';
+
+/* ---------- Letras: [letra, nombre, transcripción, pista] ---------- */
+const LET=[
+['ء','hamza','’','Un cortecito en la garganta, como el que haces en «oh-oh». Al principio de palabra apenas se nota.'],
+['ب','ba','b','Como la b de «barco», siempre con los labios cerrados.'],
+['ت','ta','t','Como la t de «taza».'],
+['ث','za','z','Como la z peninsular de «zapato»: la lengua entre los dientes.'],
+['ج','dyim','dy','Parecida a la y enérgica de «inyección», o a la j inglesa de «jeans».'],
+['ح','ha','ḥ','Una h soplada desde la garganta, como al empañar un cristal con fuerza.'],
+['خ','ja','j','Como la j áspera del norte de España en «jarra».'],
+['د','dal','d','Como la d de «dar», con golpe de lengua.'],
+['ذ','dhal','dh','Como la d suave de «cada», con la lengua entre los dientes.'],
+['ر','ra','r','Como la r de «cara».'],
+['ز','szay','sz','Una s con zumbido de abeja, como la z inglesa de «zoo».'],
+['س','sin','s','Como la s de «sol».'],
+['ش','shin','sh','Como cuando pides silencio: «shhh».'],
+['ص','Sad','S','Una s enfática: lengua baja y boca hueca.'],
+['ض','Dad','D','Una d enfática: lengua baja y boca hueca.'],
+['ط','Ta','T','Una t enfática, sin aire y con la boca hueca.'],
+['ظ','DHa','DH','La d de «cada», pero enfática, con la boca hueca.'],
+['ع','3ayn','3','Aprieta la garganta y deja salir la voz. No existe en español: imita el audio. Se escribe 3, como hacen los árabes al chatear, porque se parece a la letra.'],
+['غ','ghayn','gh','Como la r francesa, o como hacer gárgaras suaves.'],
+['ف','fa','f','Como la f de «foca».'],
+['ق','qaf','q','Una k dicha muy atrás, casi en la campanilla.'],
+['ك','kaf','k','Como la c de «casa».'],
+['ل','lam','l','Como la l de «luna».'],
+['م','mim','m','Como la m de «mano». Al final de palabra, cierra los labios.'],
+['ن','nun','n','Como la n de «nube».'],
+['ه','ha suave','h','Una h aspirada y ligera, como un suspiro o la h inglesa de «hello».'],
+['و','waw','w','Como la u de «hueso».'],
+['ي','ya','y','Como la i de «hielo», sin rozar.']];
+const L=Object.fromEntries(LET.map(l=>[l[0],l]));
+const COL=[['a','a','\u064e'],['i','i','\u0650'],['u','u','\u064f'],['A','aa','\u064eا'],['I','ii','\u0650ي'],['U','uu','\u064fو'],['0','–','\u0652']];
+const CM=Object.fromEntries(COL.map(c=>[c[0],c]));
+const SIG=[
+{k:'TM',t:'ـة',n:'ta marbuta',v:[['بَة','ba'],['مَة','ma'],['لَة','la']],tip:'Va siempre al final y suele marcar femenino. Al leer la palabra suelta solo se oye la «a» anterior.',ex:'سَنَة'},
+{k:'AM',t:'ـى',n:'alif maqsura',v:[['بَى','baa'],['لَى','laa'],['مَى','maa']],tip:'Parece una ya sin puntos, pero suena «aa». Solo aparece al final.',ex:'عَلَى'},
+{k:'SH',t:'ـّ',n:'shadda',v:[['أَبَّ','áb·ba'],['أَلَّ','ál·la'],['أَمَّ','ám·ma']],tip:'Dobla la consonante: detente en ella un instante, como en «innato».',ex:'أُمّ'},
+{k:'TN',t:'ـً',n:'tanwin',v:[['بًا','ban'],['بٍ','bin'],['بٌ','bun']],tip:'La marca de vocal aparece doble y añade una n: an, in, un.',ex:'شُكْرًا'},
+{k:'DG',t:'ـٰ',n:'alif pequeña',v:[['هٰ','haa'],['ذٰ','dhaa'],['لٰ','laa']],tip:'Una alif diminuta encima de la letra: se lee «aa». Está en pocas palabras, pero muy usadas.',ex:'هٰذَا'}];
+const S=Object.fromEntries(SIG.map(s=>[s.k,s]));
+/* texto árabe de una sílaba a partir de su clave: «بa» → بَ */
+const glyph=k=>{const c=k[0],v=k[1];if(c==='ء'){return {a:'أَ',i:'إِ',u:'أُ',A:'آ',I:'إِي',U:'أُو',0:'ءْ'}[v]}return c+CM[v][2]};
+const ALL=LET.flatMap(l=>COL.map(c=>l[0]+c[0])).concat(SIG.map(s=>s.k));
+const cons=(ls,vs)=>[...ls].flatMap(l=>[...vs].map(v=>l+v));
+const STEPS=[
+['Vocales cortas','Cinco letras que suenan igual que en español, con a, i, u.','ب ت ن ل م',cons('بتنلم','aiu')],
+['Vocales largas','Las mismas letras, ahora con la vocal alargada.','بَا بِي بُو',cons('بتنلم','AIU')],
+['Cerrar la sílaba','La marca de «sin vocal» y la hamza. Aquí salen tus primeras palabras.','بْ تْ نْ لْ مْ أ',[...cons('بتنلم','0'),...cons('ء','aiuAIU0')]],
+['Más letras fáciles','Cuatro consonantes conocidas y la terminación femenina.','ر س ك ف ـة',[...cons('رسكف','aiuAIU0'),'TM']],
+['Consonante y semivocal','La waw y la ya también forman ay y aw, como en «hay» y «auto».','د و ي ه ش',cons('دويهش','aiuAIU0')],
+['De la garganta','Escucha mucho y compara: son la clave del acento árabe.','ج ح خ ق ع',cons('جحخقع','aiuAIU0')],
+['Lengua entre los dientes','Tres sonidos suaves, la ghayn y la shadda, que dobla consonantes.','ث ذ ز غ ـّ',[...cons('ثذزغ','aiuAIU0'),'SH']],
+['Enfáticas y últimos signos','Las cuatro consonantes de boca hueca y lo que falta para leerlo todo.','ص ض ط ظ ـى ـً ـٰ',[...cons('صضطظ','aiuAIU0'),'AM','TN','DG']]];
+
+/* ---------- Estado ---------- */
+let sel=new Set(store.get('sel',null)||STEPS[0][3]);
+let WORDS=[],SND=null;
+const strength=store.get('fuerza',{});
+const cfg=store.get('cfg',{mode:'s',min:5,mute:false});
+const MIN=5;
+
+/* ---------- Audio: cada paquete .mp3 contiene muchos clips seguidos ---------- */
+const player=new Audio(),bell=new Audio(),packs={};
+fetch('audio/campana.mp3').then(r=>r.blob()).then(b=>bell.src=URL.createObjectURL(b)).catch(()=>{});
+let url=null,token=0;
+const pack=n=>packs[n]??=fetch('audio/'+n+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(e=>{delete packs[n];throw e});
+async function say(id,rate=1){
+  const my=++token;player.pause();
+  const text=id[0]==='w'?WORDS[+id.slice(1)]?.a:null;
+  try{const s=SND[id],buf=await pack(s[0]);if(my!==token)return;
+    if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(new Blob([buf.slice(s[1],s[1]+s[2])],{type:'audio/mpeg'}));
+    player.src=url;player.preservesPitch=true;player.defaultPlaybackRate=rate;player.playbackRate=rate;await player.play()}
+  catch(e){if(my===token&&text&&window.speechSynthesis&&e?.name!=='AbortError'&&e?.name!=='NotAllowedError'){const u=new SpeechSynthesisUtterance(text);u.lang='ar';u.rate=.8*rate;speechSynthesis.speak(u)}}
+}
+addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)say(b.dataset.say)});
+
+/* ---------- Teoría ---------- */
+const row=(a,t,d,id)=>`<${id?`button data-say="${id}"`:'div'} class="row">${ar(a)}<span><b>${t}</b><span class="d">${d}</span></span>${id?SPK:'<i></i>'}</${id?'button':'div'}>`;
+$('heroParts').innerHTML=[['كi','كِ','ki'],['تA','تَا','taa'],['ب0','بْ','b']].map(x=>`<button data-say="${x[0]}">${ar(x[1])}<small>${x[2]}</small></button>`).join('');
+$('rules').innerHTML=[
+['←','Se lee de derecha a izquierda','También los libros empiezan por lo que para ti sería la última página. Los números, en cambio, se leen de izquierda a derecha.'],
+['ب','Las letras son consonantes','Hay 28. No existen mayúsculas ni minúsculas.'],
+['بَ بِ بُ','Las vocales son marcas','Una rayita encima es «a», una rayita debajo es «i» y un rizo encima es «u».'],
+['بيت','Las letras se enlazan','No hay letra de imprenta separada: siempre se escriben unidas, salvo seis que se sueltan por la izquierda.'],
+['ب ت ث','Los puntos distinguen letras','Muchas comparten el mismo trazo. Un punto debajo es b, dos encima es t, tres encima es z.']
+].map(r=>row(r[0],r[1],r[2])).join('').replaceAll('class="ar"','class="ar" style="font-size:25px"');
+$('vowels').innerHTML=[['بa','fatha: ba','Rayita encima. «a» corta.'],['بi','kasra: bi','Rayita debajo. «i» corta.'],['بu','damma: bu','Rizo encima. «u» corta.'],['بA','fatha + alif: baa','La alif alarga la «a».'],['بI','kasra + ya: bii','La ya alarga la «i».'],['بU','damma + waw: buu','La waw alarga la «u».'],['ب0','sukun: -b','Circulito: la consonante no lleva vocal y cierra la sílaba anterior.']].map(v=>row(glyph(v[0]),v[1],v[2],v[0])).join('');
+const Z='\u200d',NJ='ءدذرزو';
+$('forms').innerHTML=LET.map(([c,n,t])=>{const b=c==='ء'?'ا':c,nj=NJ.includes(c);return `<button class="forms${nj?' nj':''}" data-say="${c}A"><span>${c==='ء'?'alif':n}<small>${c==='ء'?'aa / ’':t}</small></span>${ar(b)}${ar(nj?b:b+Z)}${ar(nj?Z+b:Z+b+Z)}${ar(Z+b)}</button>`}).join('');
+$('signs').innerHTML=row('أ إ ؤ ئ','hamza: ’','Un corte de voz. Suele ir «sentada» sobre otra letra, que entonces no suena. Con alif: encima lleva a o u, debajo lleva i.','ءa').replace('class="ar"','class="ar" style="font-size:20px"')+row('آ','madda: aa','Hamza con «a» larga en una sola letra.','ءA')+SIG.map(s=>row(s.t,s.n,s.tip,s.k+'0')).join('');
+$('sounds').innerHTML=[...'حعقغخهثذزشجصضطظ'].map(c=>row(c,`${L[c][1]}: ${L[c][2]}`,L[c][3],c+'A')).join('');
+
+const wordCount=set=>WORDS.reduce((n,w)=>n+w.u.every(k=>set.has(k)),0);
+function drawSteps(){let acc=new Set();
+  $('steps').innerHTML=STEPS.map((s,i)=>{s[3].forEach(k=>acc.add(k));const n=wordCount(acc),done=s[3].every(k=>sel.has(k));
+  return `<div class="step${done?' done':''}"><h3>Paso ${i+1}: ${s[0]}</h3><button data-step="${i}">${done?'Marcado':'Marcar'}</button>${ar(s[2])}<p>${s[1]}${n>=MIN?` Con lo anterior, lees ${n} palabras.`:''}</p></div>`}).join('')}
+$('steps').onclick=e=>{const b=e.target.closest('[data-step]');if(!b)return;STEPS[b.dataset.step][3].forEach(k=>sel.add(k));changed();location.hash='silabas'};
+
+/* ---------- Selección de sílabas ---------- */
+const cell=(k,t,label,extra='')=>`<label class="cell"><input type="checkbox" id="c-${ALL.indexOf(k)}" data-k="${k}" aria-label="${label}">${ar(t)}${extra}<i></i></label>`;
+$('cols').innerHTML='<span></span>'+COL.map(c=>`<button data-col="${c[0]}" aria-pressed="false" aria-label="Columna ${c[0]==='0'?'sin vocal':c[1]}">${c[1]}</button>`).join('');
+$('grid').innerHTML=LET.map(l=>`<div class="g r"><button class="let" data-row="${l[0]}" aria-pressed="false" aria-label="Toda la fila ${l[1]}"><b>${l[2]}</b>${l[1].replace(' suave','')}</button>${COL.map(c=>cell(l[0]+c[0],glyph(l[0]+c[0]),c[0]==='0'?l[1]+' sin vocal':l[2]+c[1])).join('')}</div>`).join('');
+$('sgrid').innerHTML=SIG.map(s=>cell(s.k,s.t,s.n,`<small>${s.n}</small>`)).join('');
+const boxes=[...document.querySelectorAll('[data-k]')];
+const avail=()=>WORDS.filter(w=>w.u.every(k=>sel.has(k)));
+function changed(){
+  for(const b of boxes)b.checked=sel.has(b.dataset.k);
+  document.querySelectorAll('[data-row]').forEach(b=>b.setAttribute('aria-pressed',COL.every(c=>sel.has(b.dataset.row+c[0]))));
+  document.querySelectorAll('[data-col]').forEach(b=>b.setAttribute('aria-pressed',LET.every(l=>sel.has(l[0]+b.dataset.col))));
+  const n=sel.size,w=WORDS.length?avail().length:null;
+  $('count').innerHTML=`<b>${n} ${n===1?'sílaba':'sílabas'}</b><span>${w===null?'Cargando palabras':w===1?'1 palabra':w+' palabras'}</span>`;
+  $('go').disabled=!n;store.set('sel',[...sel]);drawSteps();
+}
+const toggle=ks=>{const on=ks.every(k=>sel.has(k));ks.forEach(k=>on?sel.delete(k):sel.add(k));changed()};
+$('v-silabas').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;e.target.checked?sel.add(k):sel.delete(k);changed()});
+$('cols').onclick=e=>{const b=e.target.closest('[data-col]');b&&toggle(LET.map(l=>l[0]+b.dataset.col))};
+$('grid').onclick=e=>{const b=e.target.closest('[data-row]');b&&toggle(COL.map(c=>b.dataset.row+c[0]))};
+$('all').onclick=()=>{sel=new Set(ALL);changed()};$('none').onclick=()=>{sel.clear();changed()};
+
+/* Sugerencias: qué falta para formar más palabras */
+function suggest(){const m={};
+  for(const w of WORDS){const f=w.u.filter(k=>!sel.has(k));if(f.length&&f.length<4){const k=[...new Set(f)].sort().join(' ');(m[k]??=[]).push(w)}}
+  return Object.entries(m).map(([k,v])=>[k.split(' '),v.length]).sort((a,b)=>b[1]/b[0].length**1.5-a[1]/a[0].length**1.5).slice(0,4)}
+const sugHTML=()=>{const s=suggest();return s.length?`<p class="soft" style="font-size:15px">Añade y consigue más palabras:</p><div class="sug">${s.map(([k,n])=>`<button data-add="${k.join(' ')}">${k.map(x=>ar(S[x]?S[x].t:glyph(x))).join('')}<span>+${n}</span></button>`).join('')}</div>`:''};
+const onAdd=(e,then)=>{const b=e.target.closest('[data-add]');if(b){b.dataset.add.split(' ').forEach(k=>sel.add(k));changed();then()}};
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()}));
+function drawWords(){const a=avail();$('wo-t').textContent=a.length===1?'1 palabra posible':a.length+' palabras posibles';
+  $('w-sug').innerHTML=sugHTML();
+  $('w-list').innerHTML=a.slice(0,200).map(w=>`<button class="w" data-say="w${w.i}"><span><b>${esc(w.g)}</b><span class="soft">${esc(w.t)}</span></span>${ar(w.a)}</button>`).join('')+(a.length>200?`<p class="soft" style="padding-top:14px">Se muestran 200. Las demás aparecen al estudiar.</p>`:'')}
+$('count').onclick=()=>{if(WORDS.length){drawWords();$('words').showModal()}};
+$('w-sug').onclick=e=>onAdd(e,drawWords);
+
+/* ---------- Preparar sesión ---------- */
+$('times').innerHTML=[1,5,10,15,20,30,0].map(m=>`<label${m?'':' style="grid-column:span 2"'}><input type="radio" name="min" id="min-${m}" value="${m}"${m===cfg.min?' checked':''}><span>${m||'Sin límite'}</span></label>`).join('');
+function drawSetup(){const w=avail().length,ok=w>=MIN;
+  $('n-s').textContent=sel.size+' marcadas';$('n-w').textContent=ok?w+' disponibles':'Bloqueado: '+w+' de '+MIN;
+  $('m-w').disabled=!ok;$('m-w').checked=ok&&cfg.mode==='w';$('m-s').checked=!$('m-w').checked;
+  $('lock').innerHTML=ok?'':`<p>Con lo que has marcado ${w===0?'no se forma ninguna palabra':w===1?'solo se forma 1 palabra':`solo se forman ${w} palabras`}. Hacen falta ${MIN}.</p>${sugHTML()}`}
+$('go').onclick=()=>{drawSetup();$('setup').showModal()};
+$('lock').onclick=e=>onAdd(e,drawSetup);
+$('start').onclick=()=>{cfg.mode=$('m-w').checked?'w':'s';cfg.min=+document.querySelector('[name=min]:checked').value;store.set('cfg',cfg);$('setup').close();
+  begin(cfg.mode==='w'?avail().map(w=>'w'+w.i):[...sel],cfg.min)};
+
+/* ---------- Sesión ---------- */
+let G=null,lock=null;
+const rnd=n=>Math.floor(Math.random()*n);
+function view(id){ // datos de una tarjeta
+  if(id[0]==='w'){const w=WORDS[+id.slice(1)],br=[];
+    w.s.forEach(k=>{if(k==='SH')return;if(k==='TM')br.push('ة');else if(k==='AM')br[br.length-1]+='ى';else if(k==='DG')br[br.length-1]=br.at(-1).replace('\u064e','\u0670');else if(k==='TN'){const x=br.pop();br.push(x.slice(0,-1)+{'\u064e':'\u064b','\u0650':'\u064d','\u064f':'\u064c'}[x.at(-1)])}else br.push(glyph(k))});
+    return{a:w.a,t:w.t,g:w.g,br,snd:id}}
+  if(S[id]){const i=rnd(3),v=S[id].v[i];return{a:v[0],t:v[1],tip:S[id].tip,snd:id+i}}
+  const l=L[id[0]],v=id[1];
+  if(v==='0')return{a:id[0]==='ء'?'بَأْ':'أَ'+glyph(id),t:id[0]==='ء'?'ba’':'a'+l[2],tip:`La ${l[1]} lleva sukun: cierra la sílaba, sin vocal detrás. ${l[3]}`,snd:id};
+  return{a:glyph(id),t:(id[0]==='ء'?'':l[2])+CM[v][1],tip:`Letra ${l[1]}. ${l[3]}`,snd:id}}
+function begin(ids,min){
+  G={ids,min,left:min*60,used:0,n:0,ok:0,miss:new Map(),pool:[],retry:[],cur:null,last:null,over:false};
+  bell.muted=true;bell.play().then(()=>{bell.pause();bell.currentTime=0;bell.muted=false}).catch(()=>{bell.muted=false});
+  $('play').hidden=false;$('live').style.display='contents';$('end').hidden=true;document.body.style.overflow='hidden';
+  try{navigator.wakeLock?.request('screen').then(x=>lock=x).catch(()=>{})}catch{}
+  drawMute();next();clearInterval(G.iv);G.prev=performance.now();G.iv=setInterval(tick,250);tick()}
+function pick(){
+  const due=G.retry.findIndex(r=>r[1]<=G.n&&r[0]!==G.last);if(due>-1)return G.retry.splice(due,1)[0][0];
+  if(!G.pool.length)G.pool=G.ids.filter(i=>!G.retry.some(r=>r[0]===i)).map(i=>[(strength[key(i)]||0)+Math.random()*4,i]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+  if(!G.pool.length)return G.retry.length?G.retry.shift()[0]:G.ids[0];
+  if(G.pool.length>1&&G.pool.at(-1)===G.last)G.pool.unshift(G.pool.pop());
+  return G.pool.pop()}
+const key=i=>i[0]==='w'?WORDS[+i.slice(1)].a:i;
+function next(){
+  const id=pick(),v=view(id);G.last=G.cur=id;G.v=v;G.open=false;
+  const c=$('card');c.classList.add('now');c.classList.remove('f');
+  const n=v.a.replace(MARKS,'').length,sz=id[0]==='w'?Math.max(13,Math.min(28,82/Math.max(2.4,n*.62))):36;
+  $('front').innerHTML=ar(v.a,`font-size:min(${sz}vw,${sz*5}px)`);$('front').removeAttribute('aria-hidden');
+  $('back').innerHTML='';$('back').setAttribute('aria-hidden','true');void c.offsetWidth;c.classList.remove('now');
+  $('a0').hidden=false;$('a1').hidden=true;$('a1').style.display='none';
+  $('hint').textContent=G.n?`${G.n} ${G.n===1?'tarjeta':'tarjetas'} · ${G.ok} sabidas`:'Léela en voz alta y gírala';
+  if(SND)pack(SND[v.snd][0]).catch(()=>{})}
+function flip(){
+  if(!G||G.over)return;if(G.open){say(G.v.snd);return}
+  G.open=true;const v=G.v;
+  $('back').innerHTML=`${ar(v.a)}<span class="tr">${esc(v.t)}</span>${v.g?`<span class="gl">${esc(v.g)}</span>`:''}${v.br?`<span class="br">${v.br.map(b=>ar(b)).join('')}</span>`:''}${v.tip?`<span class="tip">${esc(v.tip)}</span>`:''}`;
+  $('back').removeAttribute('aria-hidden');$('front').setAttribute('aria-hidden','true');$('card').classList.add('f');
+  $('a0').hidden=true;$('a1').hidden=false;$('a1').style.display='grid';$('hint').textContent='¿La habías leído bien?';
+  if(!cfg.mute)say(v.snd)}
+function grade(ok){
+  if(!G?.open||G.over)return;const id=G.cur,k=key(id);G.n++;
+  if(ok){G.ok++;strength[k]=Math.min(6,(strength[k]||0)+1)}
+  else{strength[k]=0;G.miss.set(id,G.v);G.retry.push([id,G.n+2+rnd(3)])}
+  store.set('fuerza',strength);next()}
+const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+function tick(){ // el reloj se detiene si sales de la app
+  const t=performance.now(),d=Math.min(1,(t-G.prev)/1000);G.prev=t;
+  if(document.hidden||G.over)return;G.used+=d;
+  if(G.min){G.left-=d;$('clock').textContent=mmss(Math.max(0,Math.ceil(G.left)));$('tl').firstChild.style.width=100*(1-Math.max(0,G.left)/(G.min*60))+'%';if(G.left<=0)finish(true)}
+  else{$('clock').textContent=mmss(G.used);$('tl').firstChild.style.width='0'}}
+function finish(time){
+  if(!time&&!G.n){close();return}
+  G.over=true;token++;player.pause();
+  if(time){bell.currentTime=0;bell.play().catch(()=>{});try{navigator.vibrate?.([200,120,200,120,400])}catch{}}
+  const miss=[...G.miss];
+  $('live').style.display='none';$('end').hidden=false;
+  $('endin').innerHTML=`<h2>${time?'Se acabó el tiempo':'Sesión terminada'}</h2><p class="soft" style="margin-top:8px">${time?`Has completado ${G.min===1?'1 minuto':G.min+' minutos'} de estudio.`:'Puedes seguir cuando quieras.'}</p>
+  <div class="nums"><div><b>${mmss(Math.round(G.used))}</b><span>tiempo</span></div><div><b>${G.n}</b><span>tarjetas</span></div><div><b>${G.n?Math.round(100*G.ok/G.n)+' %':'–'}</b><span>sabidas</span></div></div>
+  ${miss.length?`<p>Para repasar</p><div class="miss">${miss.slice(0,24).map(([,v])=>`<button data-say="${v.snd}" aria-label="Oír ${esc(v.t)}">${ar(v.a)}</button>`).join('')}</div>`:''}
+  ${time?'<button class="btn" id="more">Seguir 5 minutos más</button>':''}${miss.length?`<button class="btn${time?' alt':''}" id="again">Repasar solo estas</button>`:''}<button class="btn${time||miss.length?' alt':''}" id="done">Volver a las sílabas</button>`;
+  $('endin').focus();
+  if($('more'))$('more').onclick=()=>{G.over=false;G.left+=300;G.min+=5;G.prev=performance.now();$('end').hidden=true;$('live').style.display='contents'};
+  if($('again'))$('again').onclick=()=>{clearInterval(G.iv);begin(miss.map(m=>m[0]),cfg.min)};
+  $('done').onclick=close}
+function close(){clearInterval(G.iv);token++;player.pause();G=null;$('play').hidden=true;document.body.style.overflow='';try{lock?.release()}catch{}lock=null;if(location.hash!=='#silabas')location.hash='silabas'}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G&&!G.over)try{navigator.wakeLock?.request('screen').then(x=>lock=x).catch(()=>{})}catch{}});
+function drawMute(){$('mute').innerHTML=cfg.mute?MUT:SPK;$('mute').setAttribute('aria-pressed',cfg.mute)}
+$('mute').onclick=()=>{cfg.mute=!cfg.mute;store.set('cfg',cfg);drawMute();if(cfg.mute){token++;player.pause()}};
+$('card').onclick=flip;$('flip').onclick=flip;$('rep').onclick=()=>say(G.v.snd);$('slow').onclick=()=>say(G.v.snd,.65);
+$('no').onclick=()=>grade(false);$('yes').onclick=()=>grade(true);$('quit').onclick=()=>finish(false);
+addEventListener('keydown',e=>{if(!G||G.over)return;
+  if(e.key===' '||e.key==='Enter'){if(e.target.closest?.('button')&&e.target.id!=='card')return;e.preventDefault();flip()}
+  else if(e.key==='1'||e.key==='ArrowLeft')grade(false);else if(e.key==='2'||e.key==='ArrowRight')grade(true);else if(e.key==='Escape')finish(false)});
+
+/* ---------- Navegación ---------- */
+const TH=['teoria','basico','reglas','ruta','vocales','letras','signos','sonidos','leer'];
+function route(){let h=location.hash.slice(1);if(h!=='silabas'&&!TH.includes(h))h=store.get('tab','teoria');
+  const t=h==='silabas'?'silabas':'teoria',was=$('v-'+t).hidden;
+  for(const v of['teoria','silabas']){$('v-'+v).hidden=v!==t;v===t?$('t-'+v).setAttribute('aria-current','page'):$('t-'+v).removeAttribute('aria-current')}
+  store.set('tab',t);if(h===t){if(was||h==='teoria')scrollTo(0,0)}else $(h)?.scrollIntoView()}
+addEventListener('hashchange',route);
+
+/* ---------- Datos ---------- */
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let ask=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('inst').hidden=false});
+addEventListener('appinstalled',()=>$('inst').hidden=true);
+$('inst').onclick=async()=>{if(ask){ask.prompt();await ask.userChoice;ask=null;$('inst').hidden=true}};
+changed();route();
+fetch('palabras.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(rows=>{
+  SND={};WORDS=[];
+  for(const r of rows){if(r.clip){SND[r.clip]=[r.p,r.o,r.n]}else{const i=WORDS.length,s=r.s.split(' ');SND['w'+i]=[r.p,r.o,r.n];WORDS.push({i,a:r.a,g:r.g,t:r.t,s,u:[...new Set(s)]})}}
+  const by=a=>WORDS.find(w=>w.a===a),ex=['بَيْت','سَلَام','مَدْرَسَة','شُكْرًا','مُعَلِّم'];
+  const k=by('كِتَاب');$('heroWord').dataset.say='w'+k.i;$('heroWord').innerHTML=ar(k.a)+`<b>${k.t}</b><small>libro</small>`;
+  $('examples').innerHTML=ex.map(by).filter(Boolean).map(w=>row(w.a,esc(w.t),esc(w.g),'w'+w.i)).join('').replaceAll('class="row"','class="row" style="grid-template-columns:120px 1fr auto"');
+  changed()
+}).catch(()=>{$('count').innerHTML='<b>'+sel.size+' sílabas</b><span>Sin conexión: recarga para tener palabras y audio</span>'});
+}
+</script>
+</body>
+</html>
